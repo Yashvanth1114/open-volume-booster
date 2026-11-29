@@ -46,15 +46,18 @@ object EqualizerPresets {
 
     private val referenceHz = listOf(60.0, 230.0, 910.0, 3600.0, 14000.0)
 
-    /** Gain in dB at each [referenceHz] point. */
+    /**
+     * Gain in dB at each [referenceHz] point. Strong enough to hear clearly on phone
+     * speakers and earbuds; the engine keeps them from clipping (see AudioEffectsEngine).
+     */
     private val curves: Map<String, List<Double>> = linkedMapOf(
         FLAT to listOf(0.0, 0.0, 0.0, 0.0, 0.0),
-        "Bass" to listOf(6.0, 4.0, 0.0, 0.0, 0.0),
-        "Rock" to listOf(5.0, 3.0, -1.0, 3.0, 5.0),
-        "Pop" to listOf(-1.0, 2.0, 4.0, 2.0, -1.0),
-        "Vocal" to listOf(-2.0, -1.0, 3.0, 4.0, 1.0),
-        "Classical" to listOf(4.0, 2.0, -1.0, 2.0, 4.0),
-        "Treble" to listOf(0.0, 0.0, 0.0, 3.0, 6.0),
+        "Bass" to listOf(10.0, 6.0, 0.0, 0.0, 0.0),
+        "Rock" to listOf(8.0, 5.0, -2.0, 5.0, 8.0),
+        "Pop" to listOf(-2.0, 4.0, 7.0, 4.0, -2.0),
+        "Vocal" to listOf(-4.0, -2.0, 6.0, 7.0, 2.0),
+        "Classical" to listOf(7.0, 4.0, -2.0, 4.0, 7.0),
+        "Treble" to listOf(0.0, 0.0, 0.0, 6.0, 10.0),
     )
 
     val names: List<String> = curves.keys.toList()

@@ -3,6 +3,8 @@ package io.github.yashvanth1114.volumebooster
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,8 +26,19 @@ data class BoostSettings(
     companion object {
         const val MAX_BOOST_PERCENT = 200
 
-        /** 1% boost = 10 millibels, so 200% = +20 dB of loudness gain. */
-        const val MILLIBELS_PER_PERCENT = 10
+        /** Loudness gain at [MAX_BOOST_PERCENT]: +20 dB. */
+        const val MAX_BOOST_MILLIBELS = 2000
+
+        /**
+         * Loudness gain in millibels for [percent] boost, on a square-root curve so the
+         * slider is responsive early on: 10% = +4.5 dB, 50% = +10 dB, 100% = +14 dB,
+         * 200% = +20 dB. (A straight line left the first quarter of the slider barely
+         * audible, since a few dB is hard to hear.)
+         */
+        fun boostMillibels(percent: Int): Int {
+            val fraction = percent.coerceIn(0, MAX_BOOST_PERCENT) / MAX_BOOST_PERCENT.toDouble()
+            return (MAX_BOOST_MILLIBELS * sqrt(fraction)).roundToInt()
+        }
     }
 }
 

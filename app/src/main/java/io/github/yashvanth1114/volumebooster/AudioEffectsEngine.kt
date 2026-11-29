@@ -25,6 +25,20 @@ class AudioEffectsEngine {
         var bass: BassBoost? = null
         var equalizer: Equalizer? = null
 
+        // The equalizer's band layout on this session, read once when it's created.
+        var eqBandCount = 0
+        var eqMinMb = 0
+        var eqMaxMb = 0
+
+        // Values last sent to each effect, so unchanged parameters aren't sent again.
+        // Re-sending every EQ band whenever the boost slider moves can cause clicks.
+        var sentGainMb: Int? = null
+        var sentLoudnessOn: Boolean? = null
+        var sentBassStrength: Short? = null
+        var sentBassOn: Boolean? = null
+        var sentEqLevels: List<Int>? = null
+        var sentEqOn: Boolean? = null
+
         val isEmpty: Boolean get() = loudness == null && bass == null && equalizer == null
 
         fun release() {
@@ -53,6 +67,12 @@ class AudioEffectsEngine {
         chain.loudness = create("LoudnessEnhancer", sessionId) { LoudnessEnhancer(sessionId) }
         chain.bass = create("BassBoost", sessionId) { BassBoost(PRIORITY, sessionId) }
         chain.equalizer = create("Equalizer", sessionId) { Equalizer(PRIORITY, sessionId) }
+        chain.equalizer?.guard("equalizer", sessionId) {
+            val range = bandLevelRange
+            chain.eqMinMb = range[0].toInt()
+            chain.eqMaxMb = range[1].toInt()
+            chain.eqBandCount = numberOfBands.toInt()
+        }
         if (chain.isEmpty) return false
         chains[sessionId] = chain
         applyTo(chain)
@@ -76,25 +96,61 @@ class AudioEffectsEngine {
     private fun applyTo(chain: Chain) {
         val s = settings
 
+        // Headroom: the equalizer only ever cuts. The curve is shifted down so its highest
+        // band sits at 0 dB, and that lift is added to the loudness enhancer instead, whose
+        // limiter stops peaks from clipping. Raising EQ bands on top of the boosted signal
+        // would push it past full scale, which is heard as crackling. Without a loudness
+        // enhancer there's nothing to make up the level, so the curve is used as-is.
+        val eqActive = s.eqEnabled && chain.equalizer != null && chain.eqBandCount > 0
+        val wanted = if (eqActive) {
+            List(chain.eqBandCount) { band ->
+                s.eqBandLevels.getOrElse(band) { 0 }.coerceIn(chain.eqMinMb, chain.eqMaxMb)
+            }
+        } else {
+            emptyList()
+        }
+        val makeupMb = if (chain.loudness != null) (wanted.maxOrNull() ?: 0).coerceAtLeast(0) else 0
+        val eqLevels = wanted.map { (it - makeupMb).coerceAtLeast(chain.eqMinMb) }
+
         chain.loudness?.guard("loudness", chain.sessionId) {
-            setTargetGain(s.boostPercent * BoostSettings.MILLIBELS_PER_PERCENT)
-            enabled = s.boostPercent > 0
+            val gain = BoostSettings.boostMillibels(s.boostPercent) + makeupMb
+            if (chain.sentGainMb != gain) {
+                setTargetGain(gain)
+                chain.sentGainMb = gain
+            }
+            val on = gain > 0
+            if (chain.sentLoudnessOn != on) {
+                enabled = on
+                chain.sentLoudnessOn = on
+            }
         }
 
         chain.bass?.guard("bass", chain.sessionId) {
-            if (strengthSupported) setStrength((s.bassPercent * 10).toShort()) // 0..1000
-            enabled = s.bassPercent > 0
+            val strength = (s.bassPercent * 10).toShort() // 0..1000
+            if (strengthSupported && chain.sentBassStrength != strength) {
+                setStrength(strength)
+                chain.sentBassStrength = strength
+            }
+            val on = s.bassPercent > 0
+            if (chain.sentBassOn != on) {
+                enabled = on
+                chain.sentBassOn = on
+            }
         }
 
         chain.equalizer?.guard("equalizer", chain.sessionId) {
-            if (s.eqEnabled) {
-                val (min, max) = bandLevelRange.let { it[0].toInt() to it[1].toInt() }
-                for (band in 0 until numberOfBands.toInt()) {
-                    val level = s.eqBandLevels.getOrElse(band) { 0 }.coerceIn(min, max)
-                    setBandLevel(band.toShort(), level.toShort())
+            if (eqActive && chain.sentEqLevels != eqLevels) {
+                eqLevels.forEachIndexed { band, level ->
+                    if (chain.sentEqLevels?.getOrNull(band) != level) {
+                        setBandLevel(band.toShort(), level.toShort())
+                    }
                 }
+                chain.sentEqLevels = eqLevels
             }
-            enabled = s.eqEnabled
+            if (chain.sentEqOn != eqActive) {
+                enabled = eqActive
+                chain.sentEqOn = eqActive
+            }
         }
     }
 

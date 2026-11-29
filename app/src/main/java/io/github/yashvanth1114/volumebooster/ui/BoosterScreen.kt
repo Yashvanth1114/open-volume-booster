@@ -65,13 +65,14 @@ fun BoosterScreen(onToggle: (Boolean) -> Unit) {
         value = withContext(Dispatchers.Default) { EqualizerInfo.query() }
     }
 
-    // Keep stored band levels matching the device's band count when a preset is selected.
+    // Keep stored band levels matching the selected preset on this device (its band count,
+    // and the preset's current curve if an update changed it).
     LaunchedEffect(eqInfo, settings.eqPreset) {
         val s = SettingsRepository.settings.value
-        if (s.eqPreset != EqualizerPresets.CUSTOM && s.eqBandLevels.size != eqInfo.bandCount) {
-            SettingsRepository.update {
-                it.copy(eqBandLevels = EqualizerPresets.levelsFor(it.eqPreset, eqInfo))
-            }
+        if (s.eqPreset == EqualizerPresets.CUSTOM) return@LaunchedEffect
+        val expected = EqualizerPresets.levelsFor(s.eqPreset, eqInfo)
+        if (s.eqBandLevels != expected) {
+            SettingsRepository.update { it.copy(eqBandLevels = expected) }
         }
     }
 
