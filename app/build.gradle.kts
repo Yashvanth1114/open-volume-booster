@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -6,10 +7,19 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Release signing is read from environment variables so no secrets live in the repo.
-// See README "Building a signed release". Without them, release builds fall back to the
+// Release signing comes from environment variables (used by CI) or, failing that, from a
+// gitignored keystore.properties file in the project root. No secrets live in the repo.
+// See README "Building a signed release". With neither, release builds fall back to the
 // debug key so the APK still installs (fine for testing, not for distribution).
-val releaseKeystore: String? = System.getenv("VB_KEYSTORE_FILE")
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun signingValue(env: String, prop: String): String? =
+    System.getenv(env) ?: keystoreProps.getProperty(prop)
+
+val releaseKeystore: String? = signingValue("VB_KEYSTORE_FILE", "storeFile")
 
 android {
     namespace = "io.github.yashvanth1114.volumebooster"
@@ -26,10 +36,10 @@ android {
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {
-                storeFile = file(releaseKeystore)
-                storePassword = System.getenv("VB_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("VB_KEY_ALIAS")
-                keyPassword = System.getenv("VB_KEY_PASSWORD")
+                storeFile = rootProject.file(releaseKeystore)
+                storePassword = signingValue("VB_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("VB_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("VB_KEY_PASSWORD", "keyPassword")
             }
         }
     }

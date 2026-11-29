@@ -8,7 +8,27 @@ permissions:
   contents: write
 
 jobs:
+  # Skip the release build when the signing secrets aren't configured, so a tag never
+  # publishes a debug-signed APK (attach a locally signed APK to the release instead).
+  check-signing:
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.check.outputs.signed }}
+    steps:
+      - id: check
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Signing secrets not set; skipping the automated release build."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
+    needs: check-signing
+    if: needs.check-signing.outputs.signed == 'true'
     runs-on: ubuntu-latest
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

@@ -74,7 +74,17 @@ Or just open the folder in Android Studio and press **Run**.
 
 ### Building a signed release
 
-Release signing reads these environment variables, so no secrets are stored in the repo:
+Release signing reads a `keystore.properties` file in the project root. The file is
+gitignored, so no secrets are stored in the repo:
+
+```properties
+storeFile=path/to/release.jks   # relative to the project root, or absolute
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Environment variables take priority over the file (this is how CI signs):
 
 | Variable | Value |
 | --- | --- |
@@ -87,8 +97,8 @@ Release signing reads these environment variables, so no secrets are stored in t
 ./gradlew assembleRelease      # APK: app/build/outputs/apk/release/app-release.apk
 ```
 
-Without these variables the release build is signed with the debug key. That's fine for
-testing, but not for publishing.
+With neither the file nor the variables, the release build is signed with the debug key.
+That's fine for testing, but not for publishing.
 
 **Automated releases:** pushing a tag like `v1.0.0` runs the
 [release workflow](.github/workflows/release.yml), which builds the APK and attaches it to a
