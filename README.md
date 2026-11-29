@@ -12,7 +12,7 @@ with an equalizer. No ads, no tracking, no internet permission.
 
 ## Features
 
-- **Volume boost up to +200%** (up to +20 dB of extra loudness) with one-tap 0 / 50 / 100 / 150 / 200% presets
+- **Volume boost up to +200%** (up to +30 dB of extra loudness) with one-tap 0 / 50 / 100 / 150 / 200% presets
 - **Media volume slider** that stays in sync with your hardware volume keys
 - **Bass boost**
 - **Equalizer** with Flat, Bass, Rock, Pop, Vocal, Classical and Treble presets, or custom band levels

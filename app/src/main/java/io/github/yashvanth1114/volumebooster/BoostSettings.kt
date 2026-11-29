@@ -26,13 +26,13 @@ data class BoostSettings(
     companion object {
         const val MAX_BOOST_PERCENT = 200
 
-        /** Loudness gain at [MAX_BOOST_PERCENT]: +20 dB. */
-        const val MAX_BOOST_MILLIBELS = 2000
+        /** Loudness gain at [MAX_BOOST_PERCENT]: +30 dB. */
+        const val MAX_BOOST_MILLIBELS = 3000
 
         /**
          * Loudness gain in millibels for [percent] boost, on a square-root curve so the
-         * slider is responsive early on: 10% = +4.5 dB, 50% = +10 dB, 100% = +14 dB,
-         * 200% = +20 dB. (A straight line left the first quarter of the slider barely
+         * slider is responsive early on: 10% = +6.7 dB, 50% = +15 dB, 100% = +21 dB,
+         * 200% = +30 dB. (A straight line left the first quarter of the slider barely
          * audible, since a few dB is hard to hear.)
          */
         fun boostMillibels(percent: Int): Int {

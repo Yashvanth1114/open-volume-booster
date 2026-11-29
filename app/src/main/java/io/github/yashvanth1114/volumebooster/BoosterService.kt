@@ -92,6 +92,11 @@ class BoosterService : Service() {
                 }
                 engine.apply(settings)
                 scheduleNotificationUpdate(settings)
+                // Throttle effect updates while a slider is dragged. Each new loudness gain
+                // resets the effect's limiter, which clicks, and dozens of resets a second
+                // are heard as crackling. Settings is a StateFlow, so changes made during
+                // the pause are merged and the latest one is applied next.
+                delay(EFFECT_UPDATE_INTERVAL_MS)
             }
         }
         publishStatus()
@@ -205,6 +210,9 @@ class BoosterService : Service() {
         private const val CHANNEL_ID = "booster"
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "io.github.yashvanth1114.volumebooster.STOP"
+
+        /** Minimum time between effect updates: slow enough to avoid crackle, quick enough to feel live. */
+        private const val EFFECT_UPDATE_INTERVAL_MS = 150L
 
         private val statusFlow = MutableStateFlow(EngineStatus())
         val status: StateFlow<EngineStatus> = statusFlow.asStateFlow()
