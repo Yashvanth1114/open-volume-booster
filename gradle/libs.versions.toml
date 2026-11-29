@@ -1,11 +1,11 @@
 [versions]
-agp = "8.11.1"
-kotlin = "2.3.20"
+agp = "9.5.3"
+kotlin = "2.4.21"
 coreKtx = "1.17.0"
 activityCompose = "1.12.4"
-composeBom = "2025.06.01"
+composeBom = "2026.11.01"
 lifecycle = "2.9.1"
-coroutines = "1.10.2"
+coroutines = "1.11.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
